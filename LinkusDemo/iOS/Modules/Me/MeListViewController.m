@@ -21,6 +21,8 @@
     [super viewDidLoad];
     
     self.navigationItem.title = @"Me";
+    UIBarButtonItem *rightButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Login out" style:UIBarButtonItemStylePlain target:self action:@selector(loginOutAction)];
+    self.navigationItem.rightBarButtonItem = rightButtonItem;
     UITableView *tableView = [[UITableView alloc] initWithFrame:CGRectMake(0.0f, 0.0f, self.view.width, self.view.height)
                                                           style:UITableViewStylePlain];
     self.tableView = tableView;
@@ -89,6 +91,17 @@
     [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:@"CallWaiting"];
     [[NSUserDefaults standardUserDefaults] synchronize];
 
+}
+
+#pragma mark - 右上角点击事件
+- (void)loginOutAction {
+    [self showHUD];
+    [[[YLSSDK sharedYLSSDK] loginManager] logout:^(NSError * _Nullable error) {
+        [self hideHUD];
+        extern NSString *NotificationLogout;
+        [[NSNotificationCenter defaultCenter] postNotificationOnMainThreadWithName:NotificationLogout object:nil];
+        [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"EVER_LOGIN"];
+    }];
 }
 
 @end

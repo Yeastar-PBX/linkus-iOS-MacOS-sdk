@@ -37,9 +37,8 @@
     [super viewDidLoad];
     self.navigationItem.title = @"Calls";
     self.view.backgroundColor = [UIColor whiteColor];
-    UIBarButtonItem *rightButtonItem1 = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"icon_delete_all"] style:UIBarButtonItemStylePlain target:self action:@selector(deleteAction)];
-    UIBarButtonItem *rightButtonItem2 = [[UIBarButtonItem alloc] initWithTitle:@"Login out" style:UIBarButtonItemStylePlain target:self action:@selector(loginOutAction)];
-    self.navigationItem.rightBarButtonItems = @[rightButtonItem2,rightButtonItem1];
+    UIBarButtonItem *rightButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"icon_delete_all"] style:UIBarButtonItemStylePlain target:self action:@selector(deleteAction)];
+    self.navigationItem.rightBarButtonItem = rightButtonItem;
     
     UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"All" style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
     self.navigationItem.leftBarButtonItem = leftButtonItem;
@@ -222,16 +221,6 @@
 }
 
 #pragma mark - 右上角点击事件
-- (void)loginOutAction {
-    [self showHUD];
-    [[[YLSSDK sharedYLSSDK] loginManager] logout:^(NSError * _Nullable error) {
-        [self hideHUD];
-        extern NSString *NotificationLogout;
-        [[NSNotificationCenter defaultCenter] postNotificationOnMainThreadWithName:NotificationLogout object:nil];
-        [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"EVER_LOGIN"];
-    }];
-}
-
 - (void)deleteAction {
     [[[YLSSDK sharedYLSSDK] historyManager] historyManagerRemoveAll];
 }
