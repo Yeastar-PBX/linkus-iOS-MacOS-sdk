@@ -1,6 +1,7 @@
-
 /CompileFramework
 /Script
 /LinkusDemo/LinkusDemo.xcodeproj/xcuserdata/
 /LinkusDemo/LinkusDemo.xcworkspace/xcuserdata/
 /LinkusDemo/Pods
+/.backup
+/sync-sdk.sh
