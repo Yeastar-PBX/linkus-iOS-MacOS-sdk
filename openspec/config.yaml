@@ -1,0 +1,13 @@
+schema: spec-driven
+
+context: |
+  Yeastar Linkus SDK demo 工程（iOS + macOS 双平台），用于演示 linkus_sdk_iOS / linkus_sdk_MacOS SDK 能力。
+  技术栈：
+    - iOS Demo: Objective-C，UIKit（无 SwiftUI），CocoaPods 依赖（Masonry、ReactiveObjC、YYCategories、SVProgressHUD、Toast、HWPanModal、DZNEmptyDataSet、WCDB）
+    - macOS Demo: Swift，AppKit/SwiftUI（LoginView.swift 等）
+    - SDK: Pods/linkus-sdk 下的 linkus_sdk_iOS.framework（真机架构，不含模拟器 slice，模拟器链接会失败）
+  结构：LinkusDemo/iOS/Modules/（Login、Calllogs、Call、Conference、Me、TabBarController 等），
+        LinkusDemo/macOS/，公共配置在 LinkusDemo/Config/ 与 Supporting Files/PrefixHeader.pch。
+  约定：
+    - 代码注释与 UI 文案风格沿用现有文件（中文注释 + 英文 UI 文案）
+    - 登录态由 NSUserDefaults "EVER_LOGIN" 控制，登出统一走 NotificationLogout 通知，AppDelegate 切换 rootViewController
