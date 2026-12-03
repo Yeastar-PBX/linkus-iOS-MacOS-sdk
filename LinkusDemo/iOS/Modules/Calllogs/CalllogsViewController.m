@@ -25,6 +25,9 @@
 
 @property (nonatomic,assign) int selectIndex;
 
+// 当前筛选项标题（All/Personal/Missed；当前数据源仅个人记录，All 与 Personal 列表相同）
+@property (nonatomic,copy) NSString *filterTitle;
+
 @end
 
 @implementation CalllogsViewController
@@ -40,7 +43,8 @@
     UIBarButtonItem *rightButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage imageNamed:@"icon_delete_all"] style:UIBarButtonItemStylePlain target:self action:@selector(deleteAction)];
     self.navigationItem.rightBarButtonItem = rightButtonItem;
     
-    UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"All" style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
+    self.filterTitle = @"所有";
+    UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.filterTitle style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
     self.navigationItem.leftBarButtonItem = leftButtonItem;
 
     [self requestAccessAudio];
@@ -220,18 +224,60 @@
     [CallProvider baseCallByNumber:self.dialpadView.number];
 }
 
-#pragma mark - 右上角点击事件
+#pragma mark - 右上角点击事件（清空前确认：注明仅清个人记录，队列记录不受影响）
 - (void)deleteAction {
-    [[[YLSSDK sharedYLSSDK] historyManager] historyManagerRemoveAll];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"清空通话记录"
+                                                                   message:@"将清空全部个人通话记录，队列通话记录不受影响。"
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"清空" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+        [[[YLSSDK sharedYLSSDK] historyManager] historyManagerRemoveAll];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
-#pragma mark - 左上角点击事件
+#pragma mark - 左上角点击事件（筛选菜单：6 选项对齐 Linkus；队列类等 SDK v7 提供数据源）
 - (void)leftAction {
-    self.selectIndex = self.selectIndex == 1 ? 0 : 1;
-    [self updataHistory:self.selectIndex];
-    
-    UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.selectIndex == 1 ? @"Missed" : @"All" style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
-    self.navigationItem.leftBarButtonItem = leftButtonItem;
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"筛选" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+
+    @weakify(self)
+    void (^applyFilter)(NSString *, int) = ^(NSString *title, int index) {
+        @strongify(self)
+        self.selectIndex = index;
+        self.filterTitle = title;
+        [self updataHistory:index];
+        UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:title style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
+        self.navigationItem.leftBarButtonItem = leftButtonItem;
+    };
+    void (^queuePlaceholder)(void) = ^{
+        @strongify(self)
+        // 队列通话记录数据源依赖 SDK v7 分页接口，先占位提示
+        [self.view showToastWithText:@"队列通话记录需要 SDK v7 支持"];
+    };
+
+    [sheet addAction:[UIAlertAction actionWithTitle:@"所有" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        applyFilter(@"所有", 0);
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"个人全部" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        applyFilter(@"个人全部", 0); // 当前数据源仅个人记录，与"所有"同列表
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"个人未接" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        applyFilter(@"个人未接", 1);
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"队列全部" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        queuePlaceholder();
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"队列未接" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        queuePlaceholder();
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"队列来电" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        queuePlaceholder();
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+
+    // iPad 弹出锚点
+    sheet.popoverPresentationController.barButtonItem = self.navigationItem.leftBarButtonItem;
+    [self presentViewController:sheet animated:YES completion:nil];
 }
 
 @end
