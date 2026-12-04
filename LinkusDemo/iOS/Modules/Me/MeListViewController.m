@@ -41,8 +41,19 @@
         tableView.sectionHeaderTopPadding = 0;
     }
     [self.view addSubview:tableView];
+
+    // 表头显示当前登录分机号（联调核对登录账号用）
+    NSString *extNum = [[[YLSSDK sharedYLSSDK] loginManager] ylsUserNumber];
+    UIView *headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.width, 48)];
+    headerView.backgroundColor = [UIColor whiteColor];
+    UILabel *extLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 0, self.view.width - 32, 48)];
+    extLabel.text = extNum.length > 0 ? [NSString stringWithFormat:@"Extension: %@", extNum] : @"Extension: -";
+    extLabel.font = [UIFont systemFontOfSize:15];
+    extLabel.textColor = [UIColor colorWithRGB:0x000000 alpha:0.6];
+    [headerView addSubview:extLabel];
+    tableView.tableHeaderView = headerView;
     
-    UISwitch *switcher = [[UISwitch alloc] initWithFrame:CGRectMake(16.0f, 400.0f, 64, 64)];
+    UISwitch *switcher = [[UISwitch alloc] initWithFrame:CGRectMake(16.0f, 448.0f, 64, 64)]; // 448 = 原 400 + 表头 48
     [switcher addTarget:self action:@selector(switchAction:) forControlEvents:UIControlEventValueChanged];
     switcher.on = [[NSUserDefaults standardUserDefaults] boolForKey:@"CallWaiting"];
     [tableView addSubview:switcher];
