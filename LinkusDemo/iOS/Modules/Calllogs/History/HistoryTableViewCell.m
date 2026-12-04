@@ -166,20 +166,34 @@
 }
 
 -(void)setHistory:(MergeHistory *)history {
-    self.typeLabel.text = @"Extension";
+    // 队列记录处理状态（三态文案），无状态时维持默认类型文案
+    if ([self.processResult isEqualToString:@"unprocessed"]) {
+        self.typeLabel.text = @"未处理";
+    } else if ([self.processResult isEqualToString:@"processing"]) {
+        self.typeLabel.text = @"处理中";
+    } else if ([self.processResult isEqualToString:@"processed"]) {
+        self.typeLabel.text = @"已处理";
+    } else {
+        self.typeLabel.text = @"Extension";
+    }
     self.stateImage.hidden = YES;
     if ([history.historyType isEqualToString:@"Conference"]) {//这边加上会议室标签
         self.nameLabel.text = [NSString stringWithFormat:@"%@<%@>",history.contact.sipName,history.historyType];
     }else{
-        self.nameLabel.text = [NSString stringWithFormat:@"%@",history.contact.sipName];
+        // 服务端联系人名（contact_name）优先；空回落号码
+        if (self.serverName.length > 0) {
+            self.nameLabel.text = self.serverName;
+        } else {
+            self.nameLabel.text = [NSString stringWithFormat:@"%@",history.contact.sipName];
+        }
     }
     self.countLabel.text = [NSString stringWithFormat:@"(%lu)",(unsigned long)history.theSameHistory.count];
     self.countLabel.hidden = history.theSameHistory.count == 1;
-    
+
     YLSHistory *lastHistory = [history.theSameHistory firstObject];
-    
+
     self.timeLabel.text = [NSString timeCompare:lastHistory.timeGMT];
-    
+
     if (lastHistory.state == HistoryStateMissed) {
         self.nameLabel.textColor = [UIColor colorWithRGB:0xF63B3B];
         self.countLabel.textColor = [UIColor colorWithRGB:0xF63B3B];
@@ -188,13 +202,22 @@
         self.countLabel.textColor = [UIColor colorWithRGB:0x000000 alpha:0.87];
     }
     self.pictureImage.image = history.contact.sipImage;
-    
-    if (lastHistory.state == HistoryStateCallOut) {
+
+    // 图标：Queue/RingGroup 显示对应图标；其他仅呼出显示 Call_Made。
+    // serverName/pathType/processResult 需在 history 之前赋值（VC 中保证）
+    if ([self.pathType isEqualToString:@"Queue"]) {
+        _iconImage.image = [UIImage imageNamed:@"Call_Queue"];
+        _iconImage.hidden = NO;
+    } else if ([self.pathType isEqualToString:@"RingGroup"]) {
+        _iconImage.image = [UIImage imageNamed:@"Call_Group"];
+        _iconImage.hidden = NO;
+    } else if (lastHistory.state == HistoryStateCallOut) {
+        _iconImage.image = [UIImage imageNamed:@"Call_Made"];
         _iconImage.hidden = NO;
     }else{
         _iconImage.hidden = YES;
     }
-    
+
     _history = history;
 }
 
