@@ -11,14 +11,26 @@
 #import "HistoryTableViewCell.h"
 #import "CallProvider.h"
 #import "HistoryProvider.h"
-#import "QueueBatchController.h"
+#import "FilterGroupView.h"
+#import "CDRDetailViewController.h"
 #import <linkus_sdk_iOS/YLSServerHistoryManager.h>
 
 static NSInteger const CalllogsPageSize = 15;
 
+// demo 本地 tab 口径（SDK 已不内置口径枚举——fetchHistoryPage 直传服务端参数 status+searchType，
+// 映射见 searchParamsForType:；All=个人+队列双通道并发由本页自行合并）
+typedef NS_ENUM(NSInteger, DemoCallLogType) {
+    DemoCallLogTypeAll           = 0,
+    DemoCallLogTypePersonAll     = 1,
+    DemoCallLogTypePersonMiss    = 2,
+    DemoCallLogTypeQueueAll      = 3,
+    DemoCallLogTypeQueueMiss     = 4,
+    DemoCallLogTypeQueueIncoming = 5,
+};
+
 @interface CalllogsViewController ()<DialpadViewDelegate, DialpadCallViewDelegate, HistoryTableViewCellDelegate,
                                      UITableViewDataSource, UITableViewDelegate, YLSHistoryManagerDelegate,
-                                     YLSServerHistoryManagerDelegate>
+                                     YLSServerHistoryManagerDelegate, FilterGroupViewDelegate>
 
 @property (nonatomic,strong) UITableView *tableView;
 
@@ -33,9 +45,9 @@ static NSInteger const CalllogsPageSize = 15;
 // 当前筛选项标题（所有/个人全部/个人未接/队列全部/队列未接/队列来电）
 @property (nonatomic,copy) NSString *filterTitle;
 
-// ===== SDK v7 新数据路径（serverCDREnabled == YES 时启用；== NO 走旧路径零改动）=====
-// 当前口径对应的 SDK 枚举（默认 All=个人+队列混排，与"个人全部"不同列表）
-@property (nonatomic,assign) YLSHistoryCallLogType callLogType;
+// ===== 新链路数据路径（serverCDREnabled == YES 时启用；== NO 走旧路径零改动）=====
+// 当前 tab 口径（demo 本地枚举；默认 All=个人+队列混排，与"个人全部"不同列表）
+@property (nonatomic,assign) DemoCallLogType callLogType;
 // 分页游标：page 从 1 起
 @property (nonatomic,assign) NSInteger currentPage;
 @property (nonatomic,assign) BOOL hasMore;
@@ -69,7 +81,7 @@ static NSInteger const CalllogsPageSize = 15;
     self.navigationItem.rightBarButtonItem = rightButtonItem;
     
     self.filterTitle = @"所有";
-    self.callLogType = YLSHistoryCallLogTypeAll;
+    self.callLogType = DemoCallLogTypeAll;
     self.hasMore = YES;
     UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.filterTitle style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
     self.navigationItem.leftBarButtonItem = leftButtonItem;
@@ -85,7 +97,7 @@ static NSInteger const CalllogsPageSize = 15;
     [super viewWillAppear:animated];
     if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
         // 新路径：按当前口径标记已读
-        [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCallsForType:self.callLogType];
+        [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCalls];
     } else {
         [[[YLSSDK sharedYLSSDK] historyManager] checkMissedCalls];
     }
@@ -225,35 +237,18 @@ static NSInteger const CalllogsPageSize = 15;
     NSMutableArray<UIContextualAction *> *actions = [NSMutableArray array];
     MergeHistory *history = self.historys[indexPath.row];
 
-    // 队列口径：处理入口（侧滑 + 三态选择）
-    if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled
-        && self.callLogType >= YLSHistoryCallLogTypeQueueAll) {
-        UIContextualAction *processAction = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Process" handler:^(UIContextualAction * _Nonnull action, __kindof UIView * _Nonnull sourceView, void (^ _Nonnull completionHandler)(BOOL)) {
-            @strongify(self)
-            [self showProcessSheetForHistory:history];
-        }];
-        processAction.backgroundColor = [UIColor colorWithRGB:0x2E6BE6];
-        [actions addObject:processAction];
-    }
-
     UIContextualAction *deleteAction = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleNormal title:@"Delete" handler:^(UIContextualAction * _Nonnull action, __kindof UIView * _Nonnull sourceView, void (^ _Nonnull completionHandler)(BOOL)) {
         @strongify(self)
         if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
-            // 新路径：合并组内逐条反查双轨 ID（isNewRecord ? cdrNewId : recordId 数字串），整组删除
-            NSMutableArray<NSString *> *historyIds = [NSMutableArray array];
+            // 新路径：合并组内逐条单删（SDK 已无多选批量入口；组通常 1-3 条）
+            NSMutableArray<YLSServerHistory *> *records = [NSMutableArray array];
             for (YLSHistory *compat in history.theSameHistory) {
                 YLSServerHistory *record = [self.serverRecordMap objectForKey:compat];
-                if (!record) { continue; }
-                if (record.isNewRecord && record.cdrNewId.length > 0) {
-                    [historyIds addObject:record.cdrNewId];
-                } else {
-                    [historyIds addObject:[NSString stringWithFormat:@"%ld", (long)record.recordId]];
-                }
+                if (record) { [records addObject:record]; }
             }
-            if (historyIds.count == 0) { return; }
-            [[YLSServerHistoryManager sharedServerHistoryManager] deleteHistoryIds:historyIds completion:^(int result) {
-                [self handleDeleteResult:result];
-            }];
+            if (records.count == 0) { return; }
+            [self showHUD];
+            [self deleteRecords:records];
         } else {
             [[[YLSSDK sharedYLSSDK] historyManager] historyManagerRemove:history.theSameHistory];
         }
@@ -266,34 +261,12 @@ static NSInteger const CalllogsPageSize = 15;
     return Configuration;
 }
 
-// 队列处理三态（unprocessed/processing/processed）
-- (void)showProcessSheetForHistory:(MergeHistory *)history {
-    YLSServerHistory *record = [self.serverRecordMap objectForKey:history.theSameHistory.firstObject];
-    if (!record) { return; }
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"队列处理" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    @weakify(self)
-    void (^applyProcess)(NSString *) = ^(NSString *value) {
-        @strongify(self)
-        [[YLSServerHistoryManager sharedServerHistoryManager] processMissCall:record processResult:value completion:^(int result) {
-            if (result == 0) {
-                [self.view showToastWithText:@"处理状态已更新"];
-                // SDK 本地先行更新 + 20155 推送联动刷新（见 serverHistoryQueueMissCallProcess:）
-            } else {
-                [self.view showToastWithText:@"处理失败"];
-            }
-        }];
-    };
-    [sheet addAction:[UIAlertAction actionWithTitle:@"未处理" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { applyProcess(@"unprocessed"); }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"处理中" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { applyProcess(@"processing"); }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"已处理" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { applyProcess(@"processed"); }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    sheet.popoverPresentationController.sourceView = self.view;
-    [self presentViewController:sheet animated:YES completion:nil];
-}
-
 #pragma mark - HistoryTableViewCellDelegate
 - (void)historyTableViewCell:(HistoryTableViewCell *)tableViewCell showDetail:(MergeHistory *)history {
-    NSLog(@"查看CDR详情");
+    // 详情页：新路径反查服务端记录（队列/调试块），老路径 record=nil 走降级展示
+    YLSServerHistory *record = [self.serverRecordMap objectForKey:history.theSameHistory.firstObject];
+    CDRDetailViewController *detailVC = [[CDRDetailViewController alloc] initWithHistory:history serverRecord:record];
+    [self.navigationController pushViewController:detailVC animated:YES];
 }
 
 #pragma mark - YLSHistoryManagerDelegate
@@ -322,25 +295,12 @@ static NSInteger const CalllogsPageSize = 15;
 }
 
 - (void)serverHistoryMissCallCount:(NSInteger)count {
-    NSLog(@"新路径未接数量 %ld",count);
+    NSLog(@"[Badge] 未读数回调 %ld",count);
     // 未接角标
     // tab 结构为 Nav>Calllogs，badge 挂 nav 的 tabBarItem（tab 读的是它）
     self.navigationController.tabBarItem.badgeValue = count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : nil;
 }
 
-- (void)serverHistoryQueueMissCallProcess:(YLSServerHistory *)history {
-    // 20155 联动：队列未接/队列全部口径下刷新（处理状态在两类口径都可见）
-    if (self.callLogType == YLSHistoryCallLogTypeQueueMiss || self.callLogType == YLSHistoryCallLogTypeQueueAll) {
-        [self reloadList];
-    }
-}
-
-- (void)historyPermissionChange:(BOOL)hasQueueCallLog viewRange:(NSInteger)viewRange {
-    // 权限变化：当前生效的队列口径被收回时回落"所有"（个人口径不受影响，菜单每次弹出实时读矩阵）
-    if (self.callLogType >= YLSHistoryCallLogTypeQueueAll && ![self queueTypeAllowed:self.callLogType]) {
-        [self applyFilterWithTitle:@"所有" index:0 type:YLSHistoryCallLogTypeAll];
-    }
-}
 
 - (void)updataHistory:(int)index {
     [HistoryProvider matchHistorySegment:index completion:^(NSMutableArray<MergeHistory *> * _Nonnull historys) {
@@ -349,7 +309,7 @@ static NSInteger const CalllogsPageSize = 15;
     }];
 }
 
-#pragma mark - SDK v7 数据路径（serverCDREnabled == YES 时启用）
+#pragma mark - 新链路数据路径（serverCDREnabled == YES 时启用）
 // 路由：新链路走 fetchHistoryPage 分页拉取；老链路（p_api_version<16）回落本地全量过滤，零改动
 - (void)reloadList {
     if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
@@ -364,16 +324,12 @@ static NSInteger const CalllogsPageSize = 15;
     if (self.loading) { self.needsReload = YES; return; }
     self.loading = YES;
     self.currentPage = 1;
-    YLSHistoryCallLogType type = self.callLogType;
     @weakify(self)
-    [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:self.currentPage
-                                                                   pageSize:CalllogsPageSize
-                                                                 callLogType:type
-                                                                  completion:^(NSArray<YLSServerHistory *> * _Nullable lists, BOOL hasMore, int result) {
+    void (^apply)(NSArray<YLSServerHistory *> *merged, BOOL hasMore, int result) = ^(NSArray<YLSServerHistory *> *merged, BOOL hasMore, int result) {
         @strongify(self)
         self.loading = NO;
         [self.tableView.refreshControl endRefreshing];
-        if (result != 0 || !lists) {
+        if (result != 0 || !merged) {
             // 拉取失败：保留原列表，仅 toast
             [self.view showToastWithText:@"获取通话记录失败"];
             [self updateFooterState];
@@ -382,7 +338,7 @@ static NSInteger const CalllogsPageSize = 15;
         [self.compatHistorys removeAllObjects];
         [self.serverRecordMap removeAllObjects];
         [self.loadedRecordKeys removeAllObjects];
-        [self appendServerRecords:lists];
+        [self appendServerRecords:merged];
         self.hasMore = hasMore;
         [self rebuildHistorys];
         [self updateFooterState];
@@ -391,7 +347,63 @@ static NSInteger const CalllogsPageSize = 15;
             self.needsReload = NO;
             [self loadFirstPage];
         }
+    };
+    if (self.callLogType == DemoCallLogTypeAll) {
+        [self fetchMergedPage:self.currentPage completion:apply];   // All：双通道并发 + 按时间合并（demo 自持）
+    } else {
+        NSString *searchType = nil; NSInteger status = 0;
+        [self searchParamsForType:self.callLogType searchType:&searchType status:&status];
+        [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:self.currentPage
+                                                                      pageSize:CalllogsPageSize
+                                                                    searchType:searchType
+                                                                        status:status
+                                                                    completion:apply];
+    }
+}
+
+// All 口径：personal+queue 各拉一页并发，按 timestamp 降序合并；hasMore = 任一通道返回满页；失败以首个错误计
+- (void)fetchMergedPage:(NSInteger)page completion:(void (^)(NSArray<YLSServerHistory *> *merged, BOOL hasMore, int result))completion {
+    __block NSArray<YLSServerHistory *> *personList = nil;
+    __block NSArray<YLSServerHistory *> *queueList = nil;
+    __block BOOL personFull = NO, queueFull = NO;
+    __block int firstError = 0;
+    dispatch_group_t group = dispatch_group_create();
+    dispatch_group_enter(group);
+    [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:page pageSize:CalllogsPageSize searchType:YLSServerCDRSearchTypePersonal status:YLSServerCDRStatusAll completion:^(NSArray<YLSServerHistory *> *l, BOOL more, int r) {
+        if (r == 0 && l) { personList = l; personFull = (l.count >= CalllogsPageSize); } else { firstError = r; }
+        dispatch_group_leave(group);
     }];
+    if ([YLSServerHistoryManager sharedServerHistoryManager].hasQueueCallLog) {
+        dispatch_group_enter(group);
+        [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:page pageSize:CalllogsPageSize searchType:YLSServerCDRSearchTypeQueue status:YLSServerCDRStatusAll completion:^(NSArray<YLSServerHistory *> *l, BOOL more, int r) {
+            if (r == 0 && l) { queueList = l; queueFull = (l.count >= CalllogsPageSize); }
+            dispatch_group_leave(group);
+        }];
+    }
+    dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+        if (!personList && !queueList) { completion(nil, NO, firstError); return; }
+        NSMutableArray *merged = [NSMutableArray array];
+        if (personList) [merged addObjectsFromArray:personList];
+        if (queueList)  [merged addObjectsFromArray:queueList];
+        [merged sortUsingComparator:^NSComparisonResult(YLSServerHistory *a, YLSServerHistory *b) {
+            if (a.timestamp == b.timestamp) return NSOrderedSame;
+            return (a.timestamp > b.timestamp) ? NSOrderedAscending : NSOrderedDescending;
+        }];
+        completion(merged, (personFull || queueFull), 0);
+    });
+}
+
+// tab 口径 → 服务端参数映射（status：0 全部/1 呼入/2 未接/3 呼出；searchType：personal/queue）
+- (void)searchParamsForType:(DemoCallLogType)type searchType:(NSString **)searchType status:(NSInteger *)status {
+    switch (type) {
+        case DemoCallLogTypePersonAll:     *searchType = YLSServerCDRSearchTypePersonal; *status = YLSServerCDRStatusAll; break;
+        case DemoCallLogTypePersonMiss:    *searchType = YLSServerCDRSearchTypePersonal; *status = YLSServerCDRStatusMiss; break;
+        case DemoCallLogTypeQueueAll:      *searchType = YLSServerCDRSearchTypeQueue;    *status = YLSServerCDRStatusAll; break;
+        case DemoCallLogTypeQueueMiss:     *searchType = YLSServerCDRSearchTypeQueue;    *status = YLSServerCDRStatusMiss; break;
+        case DemoCallLogTypeQueueIncoming: *searchType = YLSServerCDRSearchTypeQueue;    *status = YLSServerCDRStatusIncoming; break;
+        case DemoCallLogTypeAll:
+        default: *searchType = YLSServerCDRSearchTypePersonal; *status = YLSServerCDRStatusAll; break; // All 走 fetchMergedPage，不会进这里
+    }
 }
 
 // 触底翻页：追加下一页；失败回退游标待下次触底重试
@@ -400,12 +412,8 @@ static NSInteger const CalllogsPageSize = 15;
     self.loading = YES;
     [self updateFooterState];
     self.currentPage += 1;
-    YLSHistoryCallLogType type = self.callLogType;
     @weakify(self)
-    [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:self.currentPage
-                                                                   pageSize:CalllogsPageSize
-                                                                 callLogType:type
-                                                                  completion:^(NSArray<YLSServerHistory *> * _Nullable lists, BOOL hasMore, int result) {
+    void (^apply)(NSArray<YLSServerHistory *> *, BOOL, int) = ^(NSArray<YLSServerHistory *> *lists, BOOL hasMore, int result) {
         @strongify(self)
         self.loading = NO;
         if (result != 0 || !lists) {
@@ -419,7 +427,18 @@ static NSInteger const CalllogsPageSize = 15;
         self.hasMore = hasMore && (added > 0);
         [self rebuildHistorys];
         [self updateFooterState];
-    }];
+    };
+    if (self.callLogType == DemoCallLogTypeAll) {
+        [self fetchMergedPage:self.currentPage completion:apply];
+    } else {
+        NSString *searchType = nil; NSInteger status = 0;
+        [self searchParamsForType:self.callLogType searchType:&searchType status:&status];
+        [[YLSServerHistoryManager sharedServerHistoryManager] fetchHistoryPage:self.currentPage
+                                                                      pageSize:CalllogsPageSize
+                                                                    searchType:searchType
+                                                                        status:status
+                                                                    completion:apply];
+    }
 }
 
 - (void)refreshAction {
@@ -500,7 +519,7 @@ static NSInteger const CalllogsPageSize = 15;
         NSLog(@"[CDR] name=%@ number=%@ flag=%@ pathType=%@ searchType=%@ status=%ld", record.name, record.number, record.flag, record.pathType, record.searchType, (long)record.status);
         NSString *key = [self recordKey:record];
         if ([self.loadedRecordKeys containsObject:key]) { continue; }
-        YLSHistory *compat = [record compatHistoryWithExtNum:extNum];
+        YLSHistory *compat = [self compatHistoryFromRecord:record extNum:extNum];
         if (!compat) { continue; }
         [self.loadedRecordKeys addObject:key];
         [self.serverRecordMap setObject:record forKey:compat];
@@ -510,12 +529,52 @@ static NSInteger const CalllogsPageSize = 15;
     return added;
 }
 
-// 双轨唯一键（新轨 cdrNewId / 旧轨 recordId，加前缀防两轨互撞）
+// YLSServerHistory → 旧 YLSHistory 展示模型转换（demo 自持：SDK 已移除内置兼容层，
+// 展示管线仍吃旧模型的转换责任归集成方——整套迁移范式的一部分）
+- (YLSHistory *)compatHistoryFromRecord:(YLSServerHistory *)record extNum:(NSString *)extNum {
+    if (!record) { return nil; }
+    YLSHistory *history = [[YLSHistory alloc] init];
+    // 双轨 ID 归一：Timeline 记录用新轨 ID，旧记录用旧轨 ID
+    if (record.isNewRecord) {
+        history.historyId = record.cdrNewId;
+    } else {
+        history.historyId = [NSString stringWithFormat:@"%ld", (long)record.cdrId];
+    }
+    history.callerName = record.name;
+    history.number = record.number;
+    // src/dst 按 status 推导：呼出本机为主叫，呼入/未接对端为主叫
+    if (extNum == nil) { extNum = @""; }
+    if (record.status == YLSServerHistoryStateCallOut) {
+        history.sourceNumber = extNum;
+        history.destinationNumber = record.number ?: @"";
+        history.calltype = @"callout";
+        history.state = HistoryStateCallOut;
+    } else if (record.status == YLSServerHistoryStateMissed) {
+        history.sourceNumber = record.number ?: @"";
+        history.destinationNumber = extNum;
+        history.calltype = @"noanswer";
+        history.state = HistoryStateMissed;
+    } else {
+        history.sourceNumber = record.number ?: @"";
+        history.destinationNumber = extNum;
+        history.calltype = @"answer";
+        history.state = HistoryStateAnswer;
+    }
+    history.duration = [NSString stringWithFormat:@"%ld", (long)record.talkDuration];
+    history.timeGMT = [NSString stringWithFormat:@"%ld", (long)record.timestamp];
+    // 个人记录：未接即未读
+    history.read = (record.status == YLSServerHistoryStateMissed) ? @"no" : @"yes";
+    history.linkid = record.uniqueid;
+    history.locate = NO;
+    return history;
+}
+
+// 双轨唯一键（新轨 cdrNewId / 旧轨 cdrId，加前缀防两轨互撞）
 - (NSString *)recordKey:(YLSServerHistory *)record {
     if (record.isNewRecord && record.cdrNewId.length > 0) {
         return [NSString stringWithFormat:@"new-%@", record.cdrNewId];
     }
-    return [NSString stringWithFormat:@"old-%ld", (long)record.recordId];
+    return [NSString stringWithFormat:@"old-%ld", (long)record.cdrId];
 }
 
 - (void)rebuildHistorys {
@@ -590,22 +649,17 @@ static NSInteger const CalllogsPageSize = 15;
     [CallProvider baseCallByNumber:self.dialpadView.number];
 }
 
-#pragma mark - 右上角点击事件（个人口径/所有：清空前确认；队列口径：进批量删除页）
+#pragma mark - 右上角点击事件（清空前确认；deleteallpersonal 仅清个人记录）
 - (void)deleteAction {
-    // 新路径 + 队列口径：push 批量删除页（复选/全选/两态确认）
-    if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled
-        && self.callLogType >= YLSHistoryCallLogTypeQueueAll) {
-        QueueBatchController *batchController = [[QueueBatchController alloc] initWithCallLogType:self.callLogType];
-        [self.navigationController pushViewController:batchController animated:YES];
-        return;
-    }
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"清空通话记录"
                                                                    message:@"将清空全部个人通话记录，队列通话记录不受影响。"
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"清空" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
         if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
+            [self showHUD];
             [[YLSServerHistoryManager sharedServerHistoryManager] deleteAllHistorysWithCompletion:^(int result) {
+                [self hideHUD];
                 [self handleDeleteResult:result];
             }];
         } else {
@@ -616,6 +670,23 @@ static NSInteger const CalllogsPageSize = 15;
 }
 
 // 删除结果统一容错（单条/清空/批量共用）：60001=已被他人删除，服务端可能已部分变更，重拉对齐
+// 合并组删除：组内逐条单删（批量入口已随范围收敛移除；客户有需求再基于 batchdeletepersonal 恢复）
+- (void)deleteRecords:(NSArray<YLSServerHistory *> *)records {
+    dispatch_group_t group = dispatch_group_create();
+    __block int firstError = 0;
+    for (YLSServerHistory *record in records) {
+        dispatch_group_enter(group);
+        [[YLSServerHistoryManager sharedServerHistoryManager] deleteHistory:record completion:^(int result) {
+            if (result != 0 && firstError == 0) { firstError = result; }
+            dispatch_group_leave(group);
+        }];
+    }
+    dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+        [self hideHUD];
+        [self handleDeleteResult:firstError];
+    });
+}
+
 - (void)handleDeleteResult:(int)result {
     if (result == 60001) {
         [self.view showToastWithText:@"记录已被删除，正在刷新"];
@@ -626,34 +697,62 @@ static NSInteger const CalllogsPageSize = 15;
     }
 }
 
-#pragma mark - 左上角点击事件（筛选菜单：6 选项，新路径映射 YLSHistoryCallLogType）
+#pragma mark - 左上角点击事件（筛选弹层：底部弹出，选项按权限动态生成）
 - (void)leftAction {
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"筛选" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    NSArray<NSNumber *> *types = [self filterTypes];
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    for (NSNumber *type in types) {
+        [titles addObject:[self titleForCallLogType:type.integerValue]];
+    }
 
-    [sheet addAction:[UIAlertAction actionWithTitle:@"所有" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [self applyFilterWithTitle:@"所有" index:0 type:YLSHistoryCallLogTypeAll];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"个人全部" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [self applyFilterWithTitle:@"个人全部" index:0 type:YLSHistoryCallLogTypePersonAll];
-    }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"个人未接" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [self applyFilterWithTitle:@"个人未接" index:1 type:YLSHistoryCallLogTypePersonMiss];
-    }]];
-    [self addQueueActionToSheet:sheet title:@"队列全部" type:YLSHistoryCallLogTypeQueueAll];
-    [self addQueueActionToSheet:sheet title:@"队列未接" type:YLSHistoryCallLogTypeQueueMiss];
-    [self addQueueActionToSheet:sheet title:@"队列来电" type:YLSHistoryCallLogTypeQueueIncoming];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    FilterGroupView *filterView = [[FilterGroupView alloc] initWithFrame:CGRectMake(0, 0, self.view.width, 56 * titles.count + 16 + TabBarOffset)];
+    filterView.titles = titles;
+    filterView.selectedIndex = [types indexOfObject:@(self.callLogType)];
+    filterView.delegate = self;
+    [filterView presentInView:nil]; // nil=挂 keyWindow，避免被 TabBar 遮挡（同主工程）
+}
 
-    // iPad 弹出锚点
-    sheet.popoverPresentationController.barButtonItem = self.navigationItem.leftBarButtonItem;
-    [self presentViewController:sheet animated:YES completion:nil];
+#pragma mark - FilterGroupViewDelegate
+- (void)filterGroupView:(FilterGroupView *)view didSelectIndex:(NSInteger)index {
+    NSArray<NSNumber *> *types = [self filterTypes];
+    if (index >= (NSInteger)types.count) { return; }
+    DemoCallLogType type = types[index].integerValue;
+    // 老路径本地过滤索引：仅个人未接为 1，其余 0
+    int idx = (type == DemoCallLogTypePersonMiss) ? 1 : 0;
+    [self applyFilterWithTitle:[self titleForCallLogType:type] index:idx type:type];
+}
+
+// 选项固定：新路径六项（无权限的队列项点了即空列表，由用户自行切换）；老路径 2 项（无队列数据源，显示队列项会切出错误状态）
+- (NSArray<NSNumber *> *)filterTypes {
+    if (![YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
+        return @[@(DemoCallLogTypePersonAll), @(DemoCallLogTypePersonMiss)];
+    }
+    return @[@(DemoCallLogTypeAll),
+             @(DemoCallLogTypePersonAll),
+             @(DemoCallLogTypePersonMiss),
+             @(DemoCallLogTypeQueueAll),
+             @(DemoCallLogTypeQueueMiss),
+             @(DemoCallLogTypeQueueIncoming)];
+}
+
+- (NSString *)titleForCallLogType:(DemoCallLogType)type {
+    switch (type) {
+        case DemoCallLogTypeAll:           return @"所有";
+        case DemoCallLogTypePersonAll:     return @"个人全部";
+        case DemoCallLogTypePersonMiss:    return @"个人未接";
+        case DemoCallLogTypeQueueAll:      return @"队列全部";
+        case DemoCallLogTypeQueueMiss:     return @"队列未接";
+        case DemoCallLogTypeQueueIncoming: return @"队列来电";
+    }
 }
 
 // 应用筛选：老路径用 index 本地过滤，新路径用 type 走 fetchHistoryPage；切换口径重置分页游标
-- (void)applyFilterWithTitle:(NSString *)title index:(int)index type:(YLSHistoryCallLogType)type {
+- (void)applyFilterWithTitle:(NSString *)title index:(int)index type:(DemoCallLogType)type {
     self.selectIndex = index;       // 老路径本地过滤索引（0=全部/1=未接）
     self.callLogType = type;        // 新路径 SDK 口径
     self.filterTitle = title;
+    // 队列口径隐藏右上角删除（批量删除入口已随 SDK 移除；清空仅个人，队列口径下语义不成立）
+    self.navigationItem.rightBarButtonItem.hidden = (type >= DemoCallLogTypeQueueAll);
     self.currentPage = 0;
     self.hasMore = YES;
     // tableView回滚到顶部，停留在列表中部会看不到顶部的新数据与转圈反馈
@@ -665,43 +764,6 @@ static NSInteger const CalllogsPageSize = 15;
     [self reloadList];
     UIBarButtonItem *leftButtonItem = [[UIBarButtonItem alloc] initWithTitle:title style:UIBarButtonItemStylePlain target:self action:@selector(leftAction)];
     self.navigationItem.leftBarButtonItem = leftButtonItem;
-}
-
-// 队列权限矩阵：hasQueueCallLog==NO 全不可用；viewRange 1=仅队列来电 / 2=仅队列未接 / 3=全部
-- (BOOL)queueTypeAllowed:(YLSHistoryCallLogType)type {
-    YLSServerHistoryManager *manager = [YLSServerHistoryManager sharedServerHistoryManager];
-    if (!manager.hasQueueCallLog) { return NO; }
-    switch (type) {
-        case YLSHistoryCallLogTypeQueueAll:
-            return manager.queueViewRange == 3;
-        case YLSHistoryCallLogTypeQueueMiss:
-            return (manager.queueViewRange == 2 || manager.queueViewRange == 3);
-        case YLSHistoryCallLogTypeQueueIncoming:
-            return (manager.queueViewRange == 1 || manager.queueViewRange == 3);
-        default:
-            return NO;
-    }
-}
-
-- (void)addQueueActionToSheet:(UIAlertController *)sheet title:(NSString *)title type:(YLSHistoryCallLogType)type {
-    UIAlertAction *action = [UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *aAction) {
-        if (![YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
-            // 老 PBX：队列口径不可达，占位提示不切换
-            [self.view showToastWithText:@"当前服务器不支持队列通话记录"];
-            return;
-        }
-        if (![self queueTypeAllowed:type]) {
-            // 有 CDR 但无队列权限：置灰提示，不切换
-            [self.view showToastWithText:@"无权限查看该队列通话记录"];
-            return;
-        }
-        [self applyFilterWithTitle:title index:0 type:type];
-    }];
-    if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled && ![self queueTypeAllowed:type]) {
-        // 新路径无权限：置灰展示（保持可点击，点击出提示；titleTextColor 为常用 KVC 手法）
-        [action setValue:[UIColor grayColor] forKey:@"titleTextColor"];
-    }
-    [sheet addAction:action];
 }
 
 @end

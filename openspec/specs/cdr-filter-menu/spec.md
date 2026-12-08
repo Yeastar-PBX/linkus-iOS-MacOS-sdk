@@ -5,7 +5,7 @@
 
 `serverCDREnabled == YES`（新数据路径）时：所有 → `YLSHistoryCallLogTypeAll`（个人+队列混排）、个人全部 → `PersonAll`、个人未接 → `PersonMiss`、队列全部 → `QueueAll`、队列未接 → `QueueMiss`、队列来电 → `QueueIncoming`，均通过 `fetchHistoryPage:pageSize:callLogType:completion:` 拉取真实数据。此路径下"所有"与"个人全部"列表不同（混排 vs 仅个人）。
 
-队列三项 SHALL 受权限矩阵约束：`hasQueueCallLog == NO` 时三项全部置灰；`== YES` 时按 `queueViewRange`（3=全部可选 / 2=仅队列未接可选 / 1=仅队列来电可选）置灰不可选项。置灰项点击 SHALL toast 提示无权限且不切换筛选。
+选项固定展示（demo 简化）：`serverCDREnabled == YES` 时固定六项（无权限的队列项选中后列表为空，由用户自行切换，不做权限裁剪与自动回落）；`== NO` 时固定 个人全部/个人未接 两项（老 PBX 无队列数据源，显示队列项会切出错误状态）。弹层为底部 HWPanModal 列表（行高 56、右侧 Public_Check 勾选当前项）。
 
 `serverCDREnabled == NO`（老 PBX）时行为 SHALL 与旧基线完全一致（本地过滤，队列项 toast 占位）。
 
@@ -17,9 +17,9 @@
 - **WHEN** 新路径且有权限用户选择"队列全部"/"队列未接"/"队列来电"
 - **THEN** 拉取对应队列口径记录并展示，按钮标题回显选项名
 
-#### Scenario: 队列权限置灰
-- **WHEN** `hasQueueCallLog == NO`，或 `queueViewRange` 不包含某队列口径（如 viewRange=2 时选"队列全部"）
-- **THEN** 对应选项在菜单中置灰；点击仅 toast 提示无权限，列表与按钮标题不切换
+#### Scenario: 队列选项固定展示
+- **WHEN** 新路径下无队列权限的用户选择队列口径
+- **THEN** 选项仍显示，选中后列表为空（SDK 对无权限通道返回空），不做自动回落
 
 #### Scenario: 队列权限动态变化
 - **WHEN** `historyPermissionChange:viewRange:` 回调收回当前生效口径的权限

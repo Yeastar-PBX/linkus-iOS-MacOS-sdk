@@ -14,6 +14,8 @@
 		0C392DDB29D56FB2006C8E6F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0C392DC829D56FB2006C8E6F /* Assets.xcassets */; };
 		2BE5155D5E10355681017F16 /* libPods-LinkusDemo (iOS).a in Frameworks */ = {isa = PBXBuildFile; fileRef = E86F75538AFC44F7A7582A41 /* libPods-LinkusDemo (iOS).a */; };
 		59029FF829D5838E00E41926 /* CalllogsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FC529D5838D00E41926 /* CalllogsViewController.m */; };
+		7A5F000100000000000000C1 /* FilterGroupView.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000A2 /* FilterGroupView.m */; };
+		7A5F000100000000000000C2 /* CDRDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000B2 /* CDRDetailViewController.m */; };
 		59029FF929D5838E00E41926 /* DialpadViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FC829D5838D00E41926 /* DialpadViewCell.m */; };
 		59029FFA29D5838E00E41926 /* DialpadCallView.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FCD29D5838D00E41926 /* DialpadCallView.m */; };
 		59029FFB29D5838E00E41926 /* DialPadTextField.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FCE29D5838D00E41926 /* DialPadTextField.m */; };
@@ -64,8 +66,6 @@
 		5985CA8C29F156F8003E9616 /* MergeHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = 5985CA8B29F156F8003E9616 /* MergeHistory.m */; };
 		5985CA8F29F15A0E003E9616 /* HistoryProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 5985CA8E29F15A0E003E9616 /* HistoryProvider.m */; };
 		5985CA9229F161E7003E9616 /* HistoryTableViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 5985CA9129F161E6003E9616 /* HistoryTableViewCell.m */; };
-		7A3F00032A6BCD0100000003 /* QueueBatchController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00022A6BCD0100000002 /* QueueBatchController.m */; };
-		7A3F00062A6BCD0100000006 /* QueueBatchCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F00052A6BCD0100000005 /* QueueBatchCell.m */; };
 		5985CA9729F227D6003E9616 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5985CA9629F227CB003E9616 /* libresolv.tbd */; };
 		5987172329DEE44A0023936C /* libc++.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5902AEF929D6AC0E00E41926 /* libc++.tbd */; };
 		5987172429DEE44C0023936C /* libxml2.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5902AED529D6A8CF00E41926 /* libxml2.tbd */; };
@@ -120,6 +120,10 @@
 		30895D9E68FA529573BE55AA /* Pods-LinkusDemo (iOS).release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (iOS).release.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (iOS)/Pods-LinkusDemo (iOS).release.xcconfig"; sourceTree = "<group>"; };
 		59029FC529D5838D00E41926 /* CalllogsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CalllogsViewController.m; sourceTree = "<group>"; };
 		59029FC629D5838D00E41926 /* CalllogsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CalllogsViewController.h; sourceTree = "<group>"; };
+		7A5F000100000000000000A1 /* FilterGroupView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FilterGroupView.h; sourceTree = "<group>"; };
+		7A5F000100000000000000A2 /* FilterGroupView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FilterGroupView.m; sourceTree = "<group>"; };
+		7A5F000100000000000000B1 /* CDRDetailViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CDRDetailViewController.h; sourceTree = "<group>"; };
+		7A5F000100000000000000B2 /* CDRDetailViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CDRDetailViewController.m; sourceTree = "<group>"; };
 		59029FC829D5838D00E41926 /* DialpadViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DialpadViewCell.m; sourceTree = "<group>"; };
 		59029FC929D5838D00E41926 /* DialPadTextField.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DialPadTextField.h; sourceTree = "<group>"; };
 		59029FCA29D5838D00E41926 /* DialpadCallView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DialpadCallView.h; sourceTree = "<group>"; };
@@ -216,10 +220,6 @@
 		5985CA8E29F15A0E003E9616 /* HistoryProvider.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HistoryProvider.m; sourceTree = "<group>"; };
 		5985CA9029F161E6003E9616 /* HistoryTableViewCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = HistoryTableViewCell.h; sourceTree = "<group>"; };
 		5985CA9129F161E6003E9616 /* HistoryTableViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = HistoryTableViewCell.m; sourceTree = "<group>"; };
-		7A3F00012A6BCD0100000001 /* QueueBatchController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QueueBatchController.h; sourceTree = "<group>"; };
-		7A3F00022A6BCD0100000002 /* QueueBatchController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QueueBatchController.m; sourceTree = "<group>"; };
-		7A3F00042A6BCD0100000004 /* QueueBatchCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = QueueBatchCell.h; sourceTree = "<group>"; };
-		7A3F00052A6BCD0100000005 /* QueueBatchCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = QueueBatchCell.m; sourceTree = "<group>"; };
 		5985CA9629F227CB003E9616 /* libresolv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.tbd; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS16.4.sdk/usr/lib/libresolv.tbd; sourceTree = DEVELOPER_DIR; };
 		59BFACA12A5FFE2200843DA3 /* AdminTableViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AdminTableViewController.h; sourceTree = "<group>"; };
 		59BFACA22A5FFE2200843DA3 /* AdminTableViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AdminTableViewController.m; sourceTree = "<group>"; };
@@ -327,20 +327,20 @@
 				59029FC529D5838D00E41926 /* CalllogsViewController.m */,
 				5985CA8929F1569D003E9616 /* History */,
 				59029FC729D5838D00E41926 /* Dialpad */,
-				7A3F00072A6BCD0100000007 /* QueueBatch */,
+				7A5F000100000000000000A1 /* FilterGroupView.h */,
+				7A5F000100000000000000A2 /* FilterGroupView.m */,
+				7A5F000100000000000000B0 /* CDRDetail */,
 			);
 			path = Calllogs;
 			sourceTree = "<group>";
 		};
-		7A3F00072A6BCD0100000007 /* QueueBatch */ = {
+		7A5F000100000000000000B0 /* CDRDetail */ = {
 			isa = PBXGroup;
 			children = (
-				7A3F00012A6BCD0100000001 /* QueueBatchController.h */,
-				7A3F00022A6BCD0100000002 /* QueueBatchController.m */,
-				7A3F00042A6BCD0100000004 /* QueueBatchCell.h */,
-				7A3F00052A6BCD0100000005 /* QueueBatchCell.m */,
+				7A5F000100000000000000B1 /* CDRDetailViewController.h */,
+				7A5F000100000000000000B2 /* CDRDetailViewController.m */,
 			);
-			path = QueueBatch;
+			path = CDRDetail;
 			sourceTree = "<group>";
 		};
 		59029FC729D5838D00E41926 /* Dialpad */ = {
@@ -902,8 +902,6 @@
 				5902A00329D5838E00E41926 /* MenuPanView.m in Sources */,
 				5902A02F29D5887600E41926 /* NSString+YLS.m in Sources */,
 				5985CA8F29F15A0E003E9616 /* HistoryProvider.m in Sources */,
-				7A3F00032A6BCD0100000003 /* QueueBatchController.m in Sources */,
-				7A3F00062A6BCD0100000006 /* QueueBatchCell.m in Sources */,
 				59C9153E2A53B86100FCFCC0 /* MemberSelectViewController.m in Sources */,
 				5937A8EB29D577550089B0A2 /* main.m in Sources */,
 				59029FF929D5838E00E41926 /* DialpadViewCell.m in Sources */,
@@ -930,6 +928,8 @@
 				592B35952A52BCF1009CD7AA /* ConfCollectionViewCell.m in Sources */,
 				59C915412A541C8500FCFCC0 /* ConferenceBeginController.m in Sources */,
 				59029FF829D5838E00E41926 /* CalllogsViewController.m in Sources */,
+				7A5F000100000000000000C1 /* FilterGroupView.m in Sources */,
+				7A5F000100000000000000C2 /* CDRDetailViewController.m in Sources */,
 				596A54222B60B951007BDA5E /* MeListViewController.m in Sources */,
 				5902A00529D5838E00E41926 /* MenuPanViewCell.m in Sources */,
 			);
