@@ -91,12 +91,16 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
     [self dialpadViewAlloc];
     [[[YLSSDK sharedYLSSDK] historyManager] addDelegate:self];
     [[YLSServerHistoryManager sharedServerHistoryManager] addDelegate:self];
+    NSInteger seed = [YLSServerHistoryManager sharedServerHistoryManager].personalMissCallCount;
+    NSLog(@"[CDRIOS] 播种未读 seed=%ld", (long)seed);
+    self.navigationController.tabBarItem.badgeValue = seed > 0 ? [NSString stringWithFormat:@"%ld", (long)seed] : nil;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
         // 新路径：按当前口径标记已读
+        NSLog(@"[CDRIOS] viewWillAppear markRead checkMissedCalls");
         [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCalls];
     } else {
         [[[YLSSDK sharedYLSSDK] historyManager] checkMissedCalls];
@@ -283,19 +287,23 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
 
 #pragma mark - YLSServerHistoryManagerDelegate（新数据路径事件）
 - (void)serverHistoryAdd {
+    NSLog(@"[CDRIOS] eventid:1002|21001 serverHistoryAdd → reload（1002 就绪 / 21001 新 CDR）");
     [self reloadList]; // 重拉当前口径 page 1；loading 串行化见 loadFirstPage 的 needsReload
 }
 
 - (void)serverHistoryDelete:(nullable NSArray<NSNumber *> *)cdrIDList newList:(nullable NSArray<NSString *> *)newCdrIDList {
+    NSLog(@"[CDRIOS] eventid:20050 serverHistoryDelete → reload（多端删除同步，cdrIDList=%ld new=%ld）",
+          (long)cdrIDList.count, (long)newCdrIDList.count);
     [self reloadList];
 }
 
 - (void)serverHistoryDeleteAll {
+    NSLog(@"[CDRIOS] eventid:20161 serverHistoryDeleteAll → reload（全删同步或本端全删成功）");
     [self reloadList];
 }
 
 - (void)serverHistoryMissCallCount:(NSInteger)count {
-    NSLog(@"[Badge] 未读数回调 %ld",count);
+    NSLog(@"[CDRIOS] eventid:1002|20067|20157 serverHistoryMissCallCount count=%ld（或本端 checkMissedCalls 清零）",(long)count);
     // 未接角标
     // tab 结构为 Nav>Calllogs，badge 挂 nav 的 tabBarItem（tab 读的是它）
     self.navigationController.tabBarItem.badgeValue = count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : nil;
@@ -312,6 +320,7 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
 #pragma mark - 新链路数据路径（serverCDREnabled == YES 时启用）
 // 路由：新链路走 fetchHistoryPage 分页拉取；老链路（p_api_version<16）回落本地全量过滤，零改动
 - (void)reloadList {
+    NSLog(@"[CDRIOS] reload 口径=%@（进页/切口径/推送事件触发）", self.filterTitle);
     if ([YLSServerHistoryManager sharedServerHistoryManager].serverCDREnabled) {
         [self loadFirstPage];
     } else {
@@ -327,6 +336,7 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
     @weakify(self)
     void (^apply)(NSArray<YLSServerHistory *> *merged, BOOL hasMore, int result) = ^(NSArray<YLSServerHistory *> *merged, BOOL hasMore, int result) {
         @strongify(self)
+        NSLog(@"[CDRIOS] 首页完成 条数=%ld hasMore=%d result=%d", (long)(merged ? merged.count : -1), hasMore, result);
         self.loading = NO;
         [self.tableView.refreshControl endRefreshing];
         if (result != 0 || !merged) {
@@ -660,7 +670,7 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
             [self showHUD];
             [[YLSServerHistoryManager sharedServerHistoryManager] deleteAllHistorysWithCompletion:^(int result) {
                 [self hideHUD];
-                [self handleDeleteResult:result];
+                [self handleDeleteResult:result deleted:nil];
             }];
         } else {
             [[[YLSSDK sharedYLSSDK] historyManager] historyManagerRemoveAll];
@@ -683,18 +693,45 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
     }
     dispatch_group_notify(group, dispatch_get_main_queue(), ^{
         [self hideHUD];
-        [self handleDeleteResult:firstError];
+        [self handleDeleteResult:firstError deleted:(firstError == 0 ? records : @[])];
     });
 }
 
-- (void)handleDeleteResult:(int)result {
+- (void)handleDeleteResult:(int)result deleted:(NSArray<YLSServerHistory *> *)deleted {
     if (result == 60001) {
         [self.view showToastWithText:@"记录已被删除，正在刷新"];
         [self reloadList];
     } else if (result != 0) {
-        // result==0 成功（码表已核对）：依赖 serverHistoryDelete 回调重拉，下拉刷新兜底
         [self.view showToastWithText:@"删除失败"];
+    } else {
+        // result==0 成功：本地同步移除（与 macOS demo 一致，不依赖 20050 echo 往返；
+        // echo 到达后 serverHistoryDelete 回调重拉，幂等兜底）
+        [self removeServerRecordsLocally:deleted];
     }
+}
+
+// 本端删除成功的本地移除（SDK 的 deleteHistory 成功已同步清理自身缓存，此处保持列表一致）
+- (void)removeServerRecordsLocally:(NSArray<YLSServerHistory *> *)records {
+    if (records.count == 0) { return; }
+    // serverRecordMap 为 compat→record 单向映射，反查需枚举
+    NSMutableArray<YLSHistory *> *compatToRemove = [NSMutableArray array];
+    NSEnumerator<YLSHistory *> *keyEnum = self.serverRecordMap.keyEnumerator;
+    YLSHistory *compat = nil;
+    while ((compat = [keyEnum nextObject])) {
+        if ([records containsObject:[self.serverRecordMap objectForKey:compat]]) {
+            [compatToRemove addObject:compat];
+        }
+    }
+    for (YLSServerHistory *record in records) {
+        [self.loadedRecordKeys removeObject:[self recordKey:record]];
+    }
+    [self.compatHistorys removeObjectsInArray:compatToRemove];
+    for (YLSHistory *compat in compatToRemove) {
+        [self.serverRecordMap removeObjectForKey:compat];
+    }
+    [self rebuildHistorys];
+    [self updateFooterState];
+    NSLog(@"[CDRIOS] 本端删除成功，本地移除 %ld 条", (long)compatToRemove.count);
 }
 
 #pragma mark - 左上角点击事件（筛选弹层：底部弹出，选项按权限动态生成）
