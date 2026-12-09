@@ -9,6 +9,7 @@ import SwiftUI
 import AVFoundation
 
 enum Panel: Hashable {
+    case serverCDR
     case callLogs
     case call
     case devices
@@ -19,10 +20,28 @@ struct MenuView: View {
     @Binding var isLogin: Bool
     @State private var number = "1011"
     @ObservedObject var historyData = HistoryData.shared
-    @State private var selection: Panel? = Panel.callLogs
+    @ObservedObject var cdrStore = ServerCDRStore.shared
+    @State private var selection: Panel? = Panel.serverCDR
     var body: some View {
         NavigationView {
             List(selection: $selection) {
+                NavigationLink(tag: Panel.serverCDR, selection: $selection) {
+                    ServerCDRView()
+                } label: {
+                    HStack {
+                        Text("在线通话记录")
+                        // 侧栏红点数字角标（对齐 iOS tabBarItem.badgeValue 语义）：
+                        // 初始值播种自 SDK 属性，此后由 serverHistoryMissCallCount: 回调维护
+                        if cdrStore.missCount > 0 {
+                            Text("\(cdrStore.missCount)")
+                                .font(.caption2)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Capsule().fill(Color.red))
+                        }
+                    }
+                }
                 NavigationLink(tag: Panel.callLogs, selection: $selection) {
                     List {
                         ForEach(HistoryData.mergeData(historys: historyData.historys),id: \.self) { mergeHistory in
@@ -41,7 +60,7 @@ struct MenuView: View {
                         }
                     }
                 } label: {
-                    Text("通话记录")
+                    Text("本地通话记录")
                 }
                 NavigationLink(tag: Panel.call, selection: $selection) {
                     VStack(alignment: .center, spacing: 16) {

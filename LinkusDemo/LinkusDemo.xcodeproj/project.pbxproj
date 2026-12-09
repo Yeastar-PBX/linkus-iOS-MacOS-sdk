@@ -85,6 +85,9 @@
 		59C915482A5511AF00FCFCC0 /* ConfBottomView.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C915472A5511AF00FCFCC0 /* ConfBottomView.m */; };
 		59C9154B2A5511D300FCFCC0 /* ConfCenterViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C9154A2A5511D300FCFCC0 /* ConfCenterViewCell.m */; };
 		59C9157B2A5D54FF00FCFCC0 /* ConfListTableViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C9157A2A5D54FF00FCFCC0 /* ConfListTableViewCell.m */; };
+		AA0000000000000000000B01 /* ServerCDRStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A01 /* ServerCDRStore.swift */; };
+		AA0000000000000000000B02 /* ServerCDRView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A02 /* ServerCDRView.swift */; };
+		AA0000000000000000000B03 /* ServerCDRDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A03 /* ServerCDRDetailView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -254,6 +257,9 @@
 		C0BF24A44CB92E9892674375 /* Pods-LinkusDemo (macOS).debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (macOS).debug.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (macOS)/Pods-LinkusDemo (macOS).debug.xcconfig"; sourceTree = "<group>"; };
 		E86F75538AFC44F7A7582A41 /* libPods-LinkusDemo (iOS).a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-LinkusDemo (iOS).a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		EFBF2DB72492FA955E3FA0FE /* Pods-LinkusDemo (macOS).release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (macOS).release.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (macOS)/Pods-LinkusDemo (macOS).release.xcconfig"; sourceTree = "<group>"; };
+		AA0000000000000000000A01 /* ServerCDRStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000A02 /* ServerCDRView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000A03 /* ServerCDRDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -316,6 +322,9 @@
 				59C49F1D29F7618900164ECE /* MacCallProvider.h */,
 				59C49F1E29F7618900164ECE /* MacCallProvider.m */,
 				0C392DD529D56FB2006C8E6F /* macOS.entitlements */,
+				AA0000000000000000000A01 /* ServerCDRStore.swift */,
+				AA0000000000000000000A02 /* ServerCDRView.swift */,
+				AA0000000000000000000A03 /* ServerCDRDetailView.swift */,
 			);
 			path = macOS;
 			sourceTree = "<group>";
@@ -947,6 +956,9 @@
 				59C49EEE29F5371A00164ECE /* YLSSDKData.swift in Sources */,
 				0C392DD929D56FB2006C8E6F /* ContentView.swift in Sources */,
 				0C392DD729D56FB2006C8E6F /* LinkusDemoApp.swift in Sources */,
+				AA0000000000000000000B01 /* ServerCDRStore.swift in Sources */,
+				AA0000000000000000000B02 /* ServerCDRView.swift in Sources */,
+				AA0000000000000000000B03 /* ServerCDRDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
