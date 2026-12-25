@@ -43,7 +43,7 @@ struct ServerCDRDetailView: View {
         return parts.isEmpty ? "-" : parts.joined(separator: " ")
     }
 
-    /// 路径文案："队列（队列名）"/"响铃组"/原样（对齐 :119-125）
+    /// 路径文案："队列（队列名）"/"响铃组"/原样（响铃组名称另起一行，不并入路径）
     private var pathText: String {
         guard let pt = record.pathType, !pt.isEmpty else { return "-" }
         let name: String
@@ -52,10 +52,23 @@ struct ServerCDRDetailView: View {
         case "RingGroup": name = "响铃组"
         default:          name = pt
         }
-        if let pn = record.pathName, !pn.isEmpty {
+        if pt != "RingGroup", let pn = record.pathName, !pn.isEmpty {
             return "\(name)（\(pn)）"
         }
         return name
+    }
+
+    /// 响铃组名称/号码：各一行展示，空值显示 "-"（对齐 iOS CDRDetailViewController.m）
+    private var ringGroupNameText: String? {
+        guard record.pathType == "RingGroup" else { return nil }
+        if let pn = record.pathName, !pn.isEmpty { return pn }
+        return "-"
+    }
+
+    private var ringGroupNumberText: String? {
+        guard record.pathType == "RingGroup" else { return nil }
+        if let pn = record.pathNumber, !pn.isEmpty { return pn }
+        return "-"
     }
 
     /// 被接听者：名称优先回落号码，两者都空不显示该行（对齐 :127-130）
@@ -108,11 +121,17 @@ struct ServerCDRDetailView: View {
                         .padding(.vertical, 4)
                     }
 
-                    // 队列信息区块：仅 pathType 非空显示（对齐 :119-135）
+                    // 队列信息区块：仅 pathType 非空显示（对齐 iOS CDRDetailViewController.m setupSections）
                     if let pt = record.pathType, !pt.isEmpty {
                         GroupBox("队列信息") {
                             VStack(alignment: .leading, spacing: 8) {
                                 infoRow("路径", pathText)
+                                if let ringGroup = ringGroupNameText {
+                                    infoRow("响铃组", ringGroup)
+                                }
+                                if let ringGroupNumber = ringGroupNumberText {
+                                    infoRow("响铃组号码", ringGroupNumber)
+                                }
                                 if let answered = answeredByText {
                                     infoRow("被接听者", answered)
                                 }

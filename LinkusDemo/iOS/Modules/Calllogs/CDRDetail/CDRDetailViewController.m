@@ -119,10 +119,16 @@
     if (self.record && self.record.pathType.length > 0) {
         NSMutableArray<NSDictionary *> *queueRows = [NSMutableArray array];
         NSString *pathTypeName = [self pathTypeName];
-        if (self.record.pathName.length > 0) {
+        BOOL isRingGroup = [self.record.pathType isEqualToString:@"RingGroup"];
+        if (!isRingGroup && self.record.pathName.length > 0) {
             pathTypeName = [NSString stringWithFormat:@"%@（%@）", pathTypeName, self.record.pathName];
         }
         [queueRows addObject:@{@"label": @"路径", @"value": pathTypeName}];
+        // 响铃组：名称/号码各一行，不并入路径行（空值显示 "-"）
+        if (isRingGroup) {
+            [queueRows addObject:@{@"label": @"响铃组", @"value": self.record.pathName.length > 0 ? self.record.pathName : @"-"}];
+            [queueRows addObject:@{@"label": @"响铃组号码", @"value": self.record.pathNumber.length > 0 ? self.record.pathNumber : @"-"}];
+        }
         if (self.record.answeredByName.length > 0 || self.record.answeredByNumber.length > 0) {
             NSString *answeredBy = self.record.answeredByName.length > 0 ? self.record.answeredByName : self.record.answeredByNumber;
             [queueRows addObject:@{@"label": @"被接听者", @"value": answeredBy}];

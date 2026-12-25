@@ -14,8 +14,6 @@
 		0C392DDB29D56FB2006C8E6F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0C392DC829D56FB2006C8E6F /* Assets.xcassets */; };
 		2BE5155D5E10355681017F16 /* libPods-LinkusDemo (iOS).a in Frameworks */ = {isa = PBXBuildFile; fileRef = E86F75538AFC44F7A7582A41 /* libPods-LinkusDemo (iOS).a */; };
 		59029FF829D5838E00E41926 /* CalllogsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FC529D5838D00E41926 /* CalllogsViewController.m */; };
-		7A5F000100000000000000C1 /* FilterGroupView.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000A2 /* FilterGroupView.m */; };
-		7A5F000100000000000000C2 /* CDRDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000B2 /* CDRDetailViewController.m */; };
 		59029FF929D5838E00E41926 /* DialpadViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FC829D5838D00E41926 /* DialpadViewCell.m */; };
 		59029FFA29D5838E00E41926 /* DialpadCallView.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FCD29D5838D00E41926 /* DialpadCallView.m */; };
 		59029FFB29D5838E00E41926 /* DialPadTextField.m in Sources */ = {isa = PBXBuildFile; fileRef = 59029FCE29D5838D00E41926 /* DialPadTextField.m */; };
@@ -85,6 +83,8 @@
 		59C915482A5511AF00FCFCC0 /* ConfBottomView.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C915472A5511AF00FCFCC0 /* ConfBottomView.m */; };
 		59C9154B2A5511D300FCFCC0 /* ConfCenterViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C9154A2A5511D300FCFCC0 /* ConfCenterViewCell.m */; };
 		59C9157B2A5D54FF00FCFCC0 /* ConfListTableViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 59C9157A2A5D54FF00FCFCC0 /* ConfListTableViewCell.m */; };
+		7A5F000100000000000000C1 /* FilterGroupView.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000A2 /* FilterGroupView.m */; };
+		7A5F000100000000000000C2 /* CDRDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A5F000100000000000000B2 /* CDRDetailViewController.m */; };
 		AA0000000000000000000B01 /* ServerCDRStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A01 /* ServerCDRStore.swift */; };
 		AA0000000000000000000B02 /* ServerCDRView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A02 /* ServerCDRView.swift */; };
 		AA0000000000000000000B03 /* ServerCDRDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A03 /* ServerCDRDetailView.swift */; };
@@ -123,10 +123,6 @@
 		30895D9E68FA529573BE55AA /* Pods-LinkusDemo (iOS).release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (iOS).release.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (iOS)/Pods-LinkusDemo (iOS).release.xcconfig"; sourceTree = "<group>"; };
 		59029FC529D5838D00E41926 /* CalllogsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CalllogsViewController.m; sourceTree = "<group>"; };
 		59029FC629D5838D00E41926 /* CalllogsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CalllogsViewController.h; sourceTree = "<group>"; };
-		7A5F000100000000000000A1 /* FilterGroupView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FilterGroupView.h; sourceTree = "<group>"; };
-		7A5F000100000000000000A2 /* FilterGroupView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FilterGroupView.m; sourceTree = "<group>"; };
-		7A5F000100000000000000B1 /* CDRDetailViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CDRDetailViewController.h; sourceTree = "<group>"; };
-		7A5F000100000000000000B2 /* CDRDetailViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CDRDetailViewController.m; sourceTree = "<group>"; };
 		59029FC829D5838D00E41926 /* DialpadViewCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DialpadViewCell.m; sourceTree = "<group>"; };
 		59029FC929D5838D00E41926 /* DialPadTextField.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DialPadTextField.h; sourceTree = "<group>"; };
 		59029FCA29D5838D00E41926 /* DialpadCallView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DialpadCallView.h; sourceTree = "<group>"; };
@@ -252,14 +248,18 @@
 		59C915792A5D54FF00FCFCC0 /* ConfListTableViewCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ConfListTableViewCell.h; sourceTree = "<group>"; };
 		59C9157A2A5D54FF00FCFCC0 /* ConfListTableViewCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ConfListTableViewCell.m; sourceTree = "<group>"; };
 		59CA6AA72A089962003CDBAC /* LinkusDemo (iOS).entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "LinkusDemo (iOS).entitlements"; sourceTree = "<group>"; };
+		7A5F000100000000000000A1 /* FilterGroupView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FilterGroupView.h; sourceTree = "<group>"; };
+		7A5F000100000000000000A2 /* FilterGroupView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FilterGroupView.m; sourceTree = "<group>"; };
+		7A5F000100000000000000B1 /* CDRDetailViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CDRDetailViewController.h; sourceTree = "<group>"; };
+		7A5F000100000000000000B2 /* CDRDetailViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CDRDetailViewController.m; sourceTree = "<group>"; };
+		AA0000000000000000000A01 /* ServerCDRStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000A02 /* ServerCDRView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000A03 /* ServerCDRDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRDetailView.swift; sourceTree = "<group>"; };
 		AD72E61761B1A98137FC680E /* libPods-LinkusDemo (macOS).a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-LinkusDemo (macOS).a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE84987F5ADF4132C57611C7 /* Pods-LinkusDemo (iOS).debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (iOS).debug.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (iOS)/Pods-LinkusDemo (iOS).debug.xcconfig"; sourceTree = "<group>"; };
 		C0BF24A44CB92E9892674375 /* Pods-LinkusDemo (macOS).debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (macOS).debug.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (macOS)/Pods-LinkusDemo (macOS).debug.xcconfig"; sourceTree = "<group>"; };
 		E86F75538AFC44F7A7582A41 /* libPods-LinkusDemo (iOS).a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-LinkusDemo (iOS).a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		EFBF2DB72492FA955E3FA0FE /* Pods-LinkusDemo (macOS).release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-LinkusDemo (macOS).release.xcconfig"; path = "Target Support Files/Pods-LinkusDemo (macOS)/Pods-LinkusDemo (macOS).release.xcconfig"; sourceTree = "<group>"; };
-		AA0000000000000000000A01 /* ServerCDRStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRStore.swift; sourceTree = "<group>"; };
-		AA0000000000000000000A02 /* ServerCDRView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRView.swift; sourceTree = "<group>"; };
-		AA0000000000000000000A03 /* ServerCDRDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerCDRDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -341,15 +341,6 @@
 				7A5F000100000000000000B0 /* CDRDetail */,
 			);
 			path = Calllogs;
-			sourceTree = "<group>";
-		};
-		7A5F000100000000000000B0 /* CDRDetail */ = {
-			isa = PBXGroup;
-			children = (
-				7A5F000100000000000000B1 /* CDRDetailViewController.h */,
-				7A5F000100000000000000B2 /* CDRDetailViewController.m */,
-			);
-			path = CDRDetail;
 			sourceTree = "<group>";
 		};
 		59029FC729D5838D00E41926 /* Dialpad */ = {
@@ -701,6 +692,15 @@
 			path = BeginView;
 			sourceTree = "<group>";
 		};
+		7A5F000100000000000000B0 /* CDRDetail */ = {
+			isa = PBXGroup;
+			children = (
+				7A5F000100000000000000B1 /* CDRDetailViewController.h */,
+				7A5F000100000000000000B2 /* CDRDetailViewController.m */,
+			);
+			path = CDRDetail;
+			sourceTree = "<group>";
+		};
 		E354D6B2201469225EE7F4BA /* Pods */ = {
 			isa = PBXGroup;
 			children = (
@@ -849,9 +849,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-LinkusDemo (iOS)/Pods-LinkusDemo (iOS)-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-LinkusDemo (iOS)/Pods-LinkusDemo (iOS)-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -1084,7 +1088,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Supporting Files/LinkusDemo (iOS).entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = E5BHZ9VK49;
 				ENABLE_PREVIEWS = YES;
 				EXCLUDED_ARCHS = "";
@@ -1129,7 +1133,7 @@
 				CODE_SIGN_ENTITLEMENTS = "Supporting Files/LinkusDemo (iOS).entitlements";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 0;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = E5BHZ9VK49;
 				ENABLE_PREVIEWS = YES;
