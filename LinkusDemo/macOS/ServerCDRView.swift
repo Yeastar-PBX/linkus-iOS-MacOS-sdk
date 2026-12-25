@@ -44,8 +44,12 @@ struct ServerCDRView: View {
             Text("将清空全部个人通话记录，队列通话记录不受影响。")
         }
         .onAppear {
+            store.isViewVisible = true             // 在场即已读的判定来源
             store.markRead()                        // 进页清未读，对齐 viewWillAppear :96-104
             if store.records.isEmpty { store.reload() }
+        }
+        .onDisappear {
+            store.isViewVisible = false
         }
     }
 

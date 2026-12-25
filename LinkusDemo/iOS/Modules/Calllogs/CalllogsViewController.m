@@ -71,6 +71,7 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
 - (void)dealloc {
     [[[YLSSDK sharedYLSSDK] historyManager] removeDelegate:self];
     [[YLSServerHistoryManager sharedServerHistoryManager] removeDelegate:self];
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
 - (void)viewDidLoad {
@@ -94,6 +95,18 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
     NSInteger seed = [YLSServerHistoryManager sharedServerHistoryManager].personalMissCallCount;
     NSLog(@"[CDRIOS] 播种未读 seed=%ld", (long)seed);
     self.navigationController.tabBarItem.badgeValue = seed > 0 ? [NSString stringWithFormat:@"%ld", (long)seed] : nil;
+    // 回前台兜底（对齐主工程 applicationEnterForeground）：后台期间不 mark，回前台仍在页面则补清
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(appDidBecomeActive)
+                                                 name:UIApplicationDidBecomeActiveNotification
+                                               object:nil];
+}
+
+- (void)appDidBecomeActive {
+    if ([self isPresenceVisible] && self.navigationController.tabBarItem.badgeValue != nil) {
+        NSLog(@"[CDRIOS] 回前台补清：在场且有未读 → checkMissedCalls");
+        [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCalls];
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -304,9 +317,23 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
 
 - (void)serverHistoryMissCallCount:(NSInteger)count {
     NSLog(@"[CDRIOS] eventid:1002|20067|20157 serverHistoryMissCallCount count=%ld（或本端 checkMissedCalls 清零）",(long)count);
+    // 在场即已读（对齐主工程 RootCallsViewController.serverHistoryMissCallCount:）：
+    // 列表页在场时新未读不点亮角标，立即上报已读；SDK 回调 0 幂等清角标，无循环（0 不再触发 mark）
+    if (count > 0 && [self isPresenceVisible]) {
+        NSLog(@"[CDRIOS] 在场即已读：本地清角标 + checkMissedCalls");
+        self.navigationController.tabBarItem.badgeValue = nil;
+        [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCalls];
+        return;
+    }
     // 未接角标
     // tab 结构为 Nav>Calllogs，badge 挂 nav 的 tabBarItem（tab 读的是它）
     self.navigationController.tabBarItem.badgeValue = count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : nil;
+}
+
+// 在场判定（对齐主工程 TopestViewController isKindOfClass 语义）：
+// 列表为导航栈顶（未 push 详情页）且 view 已挂 window（tab 正展示）
+- (BOOL)isPresenceVisible {
+    return self.view.window != nil && self.navigationController.topViewController == self;
 }
 
 

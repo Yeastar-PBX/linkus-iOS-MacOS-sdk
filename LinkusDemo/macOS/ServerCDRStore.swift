@@ -72,6 +72,8 @@ final class ServerCDRStore: NSObject, ObservableObject, YLSServerHistoryManagerD
     @Published var records: [YLSServerHistory] = []
     /// 未读数：初始值播种自 SDK 属性（SDK 已修复笔误），后续由回调维护
     @Published var missCount = 0
+    /// 在线通话记录页当前是否展示（ServerCDRView onAppear/onDisappear 维护）：在场即已读的判定
+    var isViewVisible = false
     @Published var filter: CDRFilter = .all
     @Published var footerState: FooterState = .idle
     /// demo 级错误提示（对齐 iOS toast）
@@ -317,6 +319,13 @@ final class ServerCDRStore: NSObject, ObservableObject, YLSServerHistoryManagerD
 
     func serverHistoryMissCallCount(_ count: Int) {
         cdrLog("eventid:1002|20067|20157 serverHistoryMissCallCount count=\(count)（或本端 checkMissedCalls 清零）")
+        // 在场即已读（对齐主工程 RootCallsViewController.serverHistoryMissCallCount: / iOS 端同改）：
+        // 页面正展示时不点亮侧栏红点，立即上报已读；SDK 回调 0 幂等清零，无循环（0 不再触发 mark）
+        if count > 0 && isViewVisible {
+            cdrLog("在场即已读：mark + 不更新 missCount")
+            markRead()
+            return
+        }
         missCount = count
     }
 
