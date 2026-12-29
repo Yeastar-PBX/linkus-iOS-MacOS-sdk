@@ -92,9 +92,13 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
     [self dialpadViewAlloc];
     [[[YLSSDK sharedYLSSDK] historyManager] addDelegate:self];
     [[YLSServerHistoryManager sharedServerHistoryManager] addDelegate:self];
-    NSInteger seed = [YLSServerHistoryManager sharedServerHistoryManager].personalMissCallCount;
-    NSLog(@"[CDRIOS] 播种未读 seed=%ld", (long)seed);
-    self.navigationController.tabBarItem.badgeValue = seed > 0 ? [NSString stringWithFormat:@"%ld", (long)seed] : nil;
+    // 播种未读（合计口径 personal + queue）：viewDidLoad 时 view 未挂 window → 非在场分支，
+    // 走 updateMissBadge 即纯赋值（合计公式单一来源，防播种与回调漂移）
+    YLSServerHistoryManager *serverManager = [YLSServerHistoryManager sharedServerHistoryManager];
+    NSLog(@"[CDRIOS] 播种未读 seed=%ld（personal=%ld queue=%ld）",
+          (long)(serverManager.personalMissCallCount + serverManager.queueMissCallCount),
+          (long)serverManager.personalMissCallCount, (long)serverManager.queueMissCallCount);
+    [self updateMissBadge];
     // 回前台兜底（对齐主工程 applicationEnterForeground）：后台期间不 mark，回前台仍在页面则补清
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(appDidBecomeActive)
@@ -317,17 +321,28 @@ typedef NS_ENUM(NSInteger, DemoCallLogType) {
 
 - (void)serverHistoryMissCallCount:(NSInteger)count {
     NSLog(@"[CDRIOS] eventid:1002|20067|20157 serverHistoryMissCallCount count=%ld（或本端 checkMissedCalls 清零）",(long)count);
+    [self updateMissBadge];
+}
+
+- (void)serverHistoryQueueMissCallCount:(NSInteger)count {
+    NSLog(@"[CDRIOS] eventid:1002|20067|20157 serverHistoryQueueMissCallCount count=%ld（与 personal 回调同源同时触发）",(long)count);
+    [self updateMissBadge];
+}
+
+// 未接角标（合计口径 personal + queue）：两口径回调同源同时触发，读属性重算幂等
+- (void)updateMissBadge {
+    YLSServerHistoryManager *manager = [YLSServerHistoryManager sharedServerHistoryManager];
+    NSInteger total = manager.personalMissCallCount + manager.queueMissCallCount;
     // 在场即已读（对齐主工程 RootCallsViewController.serverHistoryMissCallCount:）：
     // 列表页在场时新未读不点亮角标，立即上报已读；SDK 回调 0 幂等清角标，无循环（0 不再触发 mark）
-    if (count > 0 && [self isPresenceVisible]) {
-        NSLog(@"[CDRIOS] 在场即已读：本地清角标 + checkMissedCalls");
+    if (total > 0 && [self isPresenceVisible]) {
+        NSLog(@"[CDRIOS] 在场即已读：本地清角标 + checkMissedCalls（total=%ld）", (long)total);
         self.navigationController.tabBarItem.badgeValue = nil;
-        [[YLSServerHistoryManager sharedServerHistoryManager] checkMissedCalls];
+        [manager checkMissedCalls];
         return;
     }
-    // 未接角标
     // tab 结构为 Nav>Calllogs，badge 挂 nav 的 tabBarItem（tab 读的是它）
-    self.navigationController.tabBarItem.badgeValue = count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : nil;
+    self.navigationController.tabBarItem.badgeValue = total > 0 ? [NSString stringWithFormat:@"%ld", (long)total] : nil;
 }
 
 // 在场判定（对齐主工程 TopestViewController isKindOfClass 语义）：

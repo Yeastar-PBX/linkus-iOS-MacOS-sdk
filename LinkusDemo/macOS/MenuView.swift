@@ -30,8 +30,8 @@ struct MenuView: View {
                 } label: {
                     HStack {
                         Text("在线通话记录")
-                        // 侧栏红点数字角标（对齐 iOS tabBarItem.badgeValue 语义）：
-                        // 初始值播种自 SDK 属性，此后由 serverHistoryMissCallCount: 回调维护
+                        // 侧栏红点数字角标（对齐 iOS tabBarItem.badgeValue 语义，合计口径 personal + queue）：
+                        // 初始值播种自 SDK 属性，此后由 serverHistoryMissCallCount:/QueueMissCallCount: 回调维护
                         if cdrStore.missCount > 0 {
                             Text("\(cdrStore.missCount)")
                                 .font(.caption2)

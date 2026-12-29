@@ -55,17 +55,19 @@ final class ServerCDRStore: NSObject, ObservableObject, YLSServerHistoryManagerD
     static let shared = ServerCDRStore()
     private override init() {
         super.init()
-        // 诊断：multicast 按 respondsToSelector 派发，不响应即静默跳过——先证明四个方法都暴露了
+        // 诊断：multicast 按 respondsToSelector 派发，不响应即静默跳过——先证明五个方法都暴露了
         cdrLog("init responds add=\(self.responds(to: Selector(("serverHistoryAdd")))) "
              + "delete=\(self.responds(to: Selector(("serverHistoryDelete:newList:")))) "
              + "deleteAll=\(self.responds(to: Selector(("serverHistoryDeleteAll")))) "
-             + "missCount=\(self.responds(to: Selector(("serverHistoryMissCallCount:"))))")
+             + "missCount=\(self.responds(to: Selector(("serverHistoryMissCallCount:")))) "
+             + "queueMissCount=\(self.responds(to: Selector(("serverHistoryQueueMissCallCount:"))))")
         YLSServerHistoryManager.shared().add(self)
-        // 播种初始未读数：登录 1002 的 serverHistoryMissCallCount: 回调可能早于本单例
-        // 创建（MenuView 登录成功后才构造）而错过；SDK 属性已修复可靠（头文件契约：主队列读取）
-        let seed = YLSServerHistoryManager.shared().personalMissCallCount
-        cdrLog("播种未读 seed=\(seed)（若为 0 且登录前确有未接 → 1002 尚未处理完）")
-        missCount = Int(seed)
+        // 播种初始未读数（合计口径 personal + queue）：登录 1002 的回调可能早于本单例
+        // 创建（MenuView 登录成功后才构造）而错过；SDK 属性已修复可靠（头文件契约：主队列读取）。
+        // init 时 isViewVisible=false → 走 updateMissCount 纯赋值（合计公式单一来源，防播种漂移）
+        let manager = YLSServerHistoryManager.shared()
+        cdrLog("播种未读 seed=\(manager.personalMissCallCount + manager.queueMissCallCount)（personal=\(manager.personalMissCallCount) queue=\(manager.queueMissCallCount)；若为 0 且登录前确有未接 → 1002 尚未处理完）")
+        updateMissCount()
     }
 
     /// 平铺列表，不做连续通话合并（iOS 新链路下合并永不生效，保持一致）
@@ -319,14 +321,31 @@ final class ServerCDRStore: NSObject, ObservableObject, YLSServerHistoryManagerD
 
     func serverHistoryMissCallCount(_ count: Int) {
         cdrLog("eventid:1002|20067|20157 serverHistoryMissCallCount count=\(count)（或本端 checkMissedCalls 清零）")
-        // 在场即已读（对齐主工程 RootCallsViewController.serverHistoryMissCallCount: / iOS 端同改）：
+        updateMissCount()
+    }
+
+    func serverHistoryQueueMissCallCount(_ count: Int) {
+        cdrLog("eventid:1002|20067|20157 serverHistoryQueueMissCallCount count=\(count)（与 personal 回调同源同时触发）")
+        updateMissCount()
+    }
+
+    /// 未读角标（合计口径 personal + queue，对齐 Web/Linkus 合计角标）：
+    /// 两口径回调同源同时触发，读属性重算幂等
+    private func updateMissCount() {
+        let total = manager.personalMissCallCount + manager.queueMissCallCount
+        // 在场即已读（对齐主工程 RootCallsViewController.serverHistoryMissCallCount: / iOS 端同改，
+        // 含"本地即时清显示"——iOS 侧同分支置 badgeValue=nil）：
         // 页面正展示时不点亮侧栏红点，立即上报已读；SDK 回调 0 幂等清零，无循环（0 不再触发 mark）
-        if count > 0 && isViewVisible {
-            cdrLog("在场即已读：mark + 不更新 missCount")
+        if total > 0 && isViewVisible {
+            cdrLog("在场即已读：missCount 清零 + mark（total=\(total)）")
+            missCount = 0
             markRead()
             return
         }
-        missCount = count
+        // 判等再写：两回调每事件各触发一次，@Published 赋值即发 objectWillChange（避免同值双发射）
+        if missCount != total {
+            missCount = total
+        }
     }
 
     // MARK: - Footer 三态（对齐 :467-509）
