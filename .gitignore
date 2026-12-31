@@ -6,3 +6,9 @@
 /.backup
 /sync-sdk.sh
 /LinkusDemo/build
+
+# 本地工作文件，不入库（内部设计/工作流产物）
+.DS_Store
+/openspec
+/.claude
+/docs/cdr-demo-design.md
